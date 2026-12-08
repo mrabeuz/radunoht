@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hattrick Milano 2027</title>
+<meta name="theme-color" content="#1f7a3a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--pitch:#1f7a3a;--deep:#0f4d24;--chalk:#f4f8f1;--yellow:#f2c230;--ink:#12301c}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Avenir Next","Segoe UI",Helvetica,Arial,sans-serif;color:var(--ink);background:var(--chalk);line-height:1.5}
+.hero{background:repeating-linear-gradient(90deg,var(--pitch) 0 48px,var(--deep) 48px 96px);color:#fff;padding:calc(48px + env(safe-area-inset-top,0px)) 24px 56px}
+.wrap{max-width:640px;margin:0 auto}
+h1{margin:0 0 20px}.logo{display:block;width:min(100%,520px);height:auto}
+.when{display:inline-block;background:var(--yellow);color:var(--ink);font-weight:800;padding:8px 14px;border-radius:4px;font-size:1.1rem}
+.hero p{margin:18px 0 0;max-width:46ch;font-size:1.05rem}
+main{padding:36px 24px calc(56px + env(safe-area-inset-bottom,0px))}
+h2{font-size:1.5rem;margin:0 0 6px}
+.lead{margin:0 0 24px}
+label,legend{display:block;font-weight:700;margin:20px 0 6px}
+small{display:block;font-weight:400;color:#41604b}
+input[type=text],input[type=number],textarea{width:100%;font:inherit;padding:12px;border:2px solid #b9cdbd;border-radius:6px;background:#fff;color:var(--ink)}
+textarea{min-height:96px}
+fieldset{border:0;padding:0;margin:0}
+.opt{display:flex;gap:10px;align-items:center;font-weight:400;margin:4px 0}
+.opt input{width:22px;height:22px;accent-color:var(--pitch)}
+button{margin-top:28px;font:inherit;font-weight:800;font-size:1.05rem;background:var(--pitch);color:#fff;border:0;border-radius:6px;padding:14px 26px;cursor:pointer}
+button:disabled{opacity:.6}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+input:focus-visible,textarea:focus-visible{outline-color:var(--pitch)}
+#msg{margin-top:18px;font-weight:700}
+.err{color:#a1260f}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+<h1><img class="logo" src="logo.svg" width="4020" height="2549" alt="Hattrick Milano 2027"></h1>
+<span class="when" id="when">Maggio 2027, data in definizione</span>
+<p>Calcetto al pomeriggio, cena la sera. Prima di fissare tutto vogliamo sapere cosa ne pensi.</p>
+</div></header>
+<main><div class="wrap">
+<h2>Il sondaggio</h2>
+<p class="lead">Cinque domande, un minuto. Le risposte le vede solo l'organizzatore e non finiscono sul forum, quindi sii sincero.</p>
+<form id="f" novalidate>
+<label for="nick">Nick di Hattrick<small>Scrivilo esattamente come nel gioco, maiuscole e trattini compresi.</small></label>
+<input type="text" id="nick" required autocomplete="off" autocapitalize="off" spellcheck="false">
+<fieldset><legend>A cosa pensi di partecipare?<small>Puoi sceglierne più di una.</small></legend>
+<label class="opt"><input type="checkbox" name="att" value="Calcetto">Calcetto</label>
+<label class="opt"><input type="checkbox" name="att" value="Cena">Cena</label></fieldset>
+<label for="acc">Quanti accompagnatori porti?<small>Lascia 0 se vieni da solo.</small></label>
+<input type="number" id="acc" min="0" max="10" value="0" inputmode="numeric">
+<label for="fb">Cosa è andato meglio e cosa peggio all'ultima edizione?<small>Sii spietato.</small></label>
+<textarea id="fb"></textarea>
+<label for="sug">Hai suggerimenti per questa edizione?</label>
+<textarea id="sug"></textarea>
+<button type="submit" id="go">Invia il sondaggio</button>
+<p id="msg" role="status"></p>
+</form>
+</div></main>
+<script>
+// Impostazioni: incolla qui l'indirizzo dell'app web di Apps Script e, quando decisa, la data.
+const CONFIG={endpoint:"https://script.google.com/macros/s/AKfycbwIdi2sYBWAPbw45Li43GeNRMtJykM7KPhtkXNVshcgoe8311n7x19SU8kn2r-pVsay9w/exec",date:null /* es. "2027-05-08T15:00:00" */};
+const when=document.getElementById("when");
+if(CONFIG.date){
+  const tick=()=>{const ms=new Date(CONFIG.date)-new Date();
+    if(ms<=0){when.textContent="Il raduno è oggi";return}
+    const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5);
+    when.textContent="Mancano "+d+" giorni e "+h+" ore"};
+  tick();setInterval(tick,6e4);
+}
+const f=document.getElementById("f"),msg=document.getElementById("msg"),go=document.getElementById("go");
+function say(t,bad){msg.textContent=t;msg.className=bad?"err":""}
+try{if(localStorage.getItem("ht27-sondaggio")){say("Hai già risposto al sondaggio, grazie!")}}catch(e){}
+f.addEventListener("submit",async e=>{
+  e.preventDefault();
+  const nick=f.nick.value.trim();
+  if(!nick){say("Inserisci il tuo nick di Hattrick.",true);f.nick.focus();return}
+  if(!CONFIG.endpoint){say("Il sondaggio non è ancora collegato: manca l'indirizzo in CONFIG.endpoint.",true);return}
+  const att=[...f.querySelectorAll("[name=att]:checked")].map(x=>x.value).join(", ");
+  const data={nick,att,acc:f.acc.value||"0",fb:f.fb.value.trim(),sug:f.sug.value.trim()};
+  go.disabled=true;say("Invio in corso…");
+  try{
+    await fetch(CONFIG.endpoint,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify(data)});
+    try{localStorage.setItem("ht27-sondaggio","1")}catch(e){}
+    f.reset();say("Grazie, risposta ricevuta!");
+  }catch(err){go.disabled=false;say("Invio non riuscito. Controlla la connessione e riprova.",true)}
+});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
