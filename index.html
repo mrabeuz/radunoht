@@ -112,17 +112,22 @@ ul.pl{list-style:none;padding:0;margin:12px 0 0}ul.pl li{display:flex;justify-co
 <p id="msg" role="status"></p>
 </form>
 </section>
+<section id="orgs"><button type="button" class="sec" id="orgb">Area organizzatore</button>
+<div id="orgl" hidden><label for="orgc">Codice organizzatore</label><input type="password" id="orgc" autocomplete="off"><button type="button" id="orgg">Entra</button></div>
+<p id="orgm" role="status" class="m"></p><div id="orgp" hidden></div></section>
 </div></main>
 <script>
 // Impostazioni: incolla qui l'indirizzo dell'app web di Apps Script e, quando decisa, la data.
 // ================= IMPOSTAZIONI: modifica solo questo blocco =================
 const CONFIG={
-  endpoint:"https://script.google.com/macros/s/AKfycbwIdi2sYBWAPbw45Li43GeNRMtJykM7KPhtkXNVshcgoe8311n7x19SU8kn2r-pVsay9w/exec",              // incolla qui l'indirizzo /exec di Apps Script, tra le virgolette
+  endpoint:"",              // incolla qui l'indirizzo /exec di Apps Script, tra le virgolette
   date:null,                // data del raduno, es. "2027-05-08T15:00:00" (null = ancora da definire)
   sondaggioAperto:true,     // true = mostra il sondaggio, false = lo nasconde
   iscrizioniAperte:false,   // false = iscrizioni nascoste, true = iscrizioni, conferma e lista visibili
-  confermaEntro:"",         // data limite per confermare, es. "24 aprile"
-  maglieEntro:""            // data limite per pagare la maglia, es. "6 aprile"
+  confermaEntro:"",         // data limite per confermare, scritta nel modulo, es. "24 aprile"
+  maglieEntro:"",           // data limite per pagare la maglia, scritta nel modulo, es. "6 aprile"
+  confermaData:"",          // le stesse date in formato 2027-04-24 e 2027-04-06: servono per i giorni mancanti nell'area organizzatore
+  maglieData:""
 };
 // ==============================================================================
 const when=document.getElementById("when");
@@ -206,6 +211,49 @@ $("smod").onclick=()=>{const r=window._rec;editing=true;$("in").value=r.nick;$("
   document.querySelector("[name=im][value='"+r.maglia+"']").checked=true;sync();
   $("igo").textContent="Salva le modifiche";$("icx").hidden=false;$("iscr").scrollIntoView();say2("imsg","Stai modificando l'iscrizione di "+r.nick+".")};
 lista();
+// ===== Fase 2b: area organizzatore =====
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+let ORG=null,CODE="";
+$("orgb").onclick=()=>{$("orgl").hidden=false;try{const c=localStorage.getItem("ht27-org");if(c){$("orgc").value=c}}catch(e){}$("orgc").focus()};
+$("orgg").onclick=()=>{CODE=$("orgc").value;try{localStorage.setItem("ht27-org",CODE)}catch(e){}orgLoad()};
+const oapi=(a,x)=>api(Object.assign({azione:a,codice:CODE},x||{}));
+async function orgLoad(){say2("orgm","Carico\u2026");
+  try{const d=await oapi("org_dati");if(!d.ok){say2("orgm",d.errore,true);return}ORG=d;say2("orgm","");$("orgl").hidden=true;$("orgb").hidden=true;orgRender()}
+  catch(e){say2("orgm","Caricamento non riuscito.",true)}}
+const giorni=iso=>{if(!iso)return"";const g=Math.ceil((new Date(iso+"T23:59:59")-new Date())/864e5);return g>=0?" (mancano "+g+" giorni)":" (scaduta)"};
+function lis(title,arr){const b=el("div",null,"box");b.append(el("b",title+": "+arr.length));
+  const u=el("ul",null,"pl");arr.slice(0,200).forEach(n=>u.append(el("li",n)));b.append(u);
+  if(arr.length){const c=el("button","Copia i nick","sec");c.type="button";c.onclick=()=>navigator.clipboard.writeText(arr.join(", "));b.append(c)}return b}
+function orgRender(){const R=ORG.righe,P=$("orgp");P.textContent="";P.hidden=false;
+  const att=R.filter(r=>r.presenza!=="ritirato"),conf=att.filter(r=>r.presenza==="confermato");
+  const cena=conf.filter(r=>r.cena),coperti=cena.reduce((s,r)=>s+1+r.acc,0),calc=conf.filter(r=>r.calcetto);
+  const top=el("div",null,"box");top.append(el("p","Iscritti "+att.length+" \u00b7 confermati "+conf.length+" \u00b7 ritirati "+(R.length-att.length)));
+  top.append(el("p","Per il ristorante: "+coperti+" coperti ("+cena.length+" confermati a cena + accompagnatori)","cnt"));
+  top.append(el("p","Calcetto confermati: "+calc.length+" \u00b7 livelli 1/2/3: "+[1,2,3].map(l=>calc.filter(r=>String(r.livello)===String(l)).length).join(" / ")));P.append(top);
+  const dc=att.filter(r=>r.presenza==="iscritto").map(r=>r.nick),mp=att.filter(r=>r.statoMaglia==="richiesta").map(r=>r.nick);
+  P.append(el("h2","Solleciti"));P.append(el("p","Conferma"+giorni(CONFIG.confermaData)+" \u00b7 maglie"+giorni(CONFIG.maglieData)));
+  P.append(lis("Da confermare",dc),lis("Maglie da pagare",mp),lis("Da contattare (entrambi)",dc.filter(n=>mp.includes(n))));
+  P.append(el("h2","Maglie"));const m=R.filter(r=>r.maglia==="S\u00ec"&&(r.presenza!=="ritirato"||r.statoMaglia==="pagata"));
+  const T=["S","M","L","XL","XXL","XXXL"],pag=m.filter(r=>r.statoMaglia==="pagata");
+  P.append(el("p","Per taglia (pagate): "+T.map(t=>t+" "+pag.filter(r=>r.taglia===t).length).join(" \u00b7 ")));
+  const u=el("ul",null,"pl");m.forEach(r=>{const li=el("li",r.nick+" \u00b7 "+r.taglia+" \u00b7 "+r.statoMaglia+(r.canale?" ("+r.canale+")":""));
+    const a=el("span");if(r.statoMaglia==="pagata"){const b=el("button","Annulla","sec");b.type="button";b.style.margin="0";b.onclick=()=>oact("org_nonpagata",{nick:r.nick});a.append(b)}
+    else{const s=el("select");["Satispay","PayPal","Bonifico","Contanti"].forEach(c=>s.append(new Option(c)));s.style.width="auto";const b=el("button","Pagata");b.type="button";b.style.margin="0 0 0 6px";b.onclick=()=>oact("org_pagata",{nick:r.nick,canale:s.value});a.append(s,b)}
+    li.append(a);u.append(li)});P.append(u);calcolo(P,pag.length,mp.length)}
+async function oact(a,x){try{const d=await oapi(a,x);if(!d.ok)return say2("orgm",d.errore,true);orgLoad()}catch(e){say2("orgm","Operazione non riuscita.",true)}}
+function calcolo(P,pagate,daPagare){const D=Object.assign({pm:3.5,imp:30,sped:20,pf:13,nf:4,extra:1,iva:22,min:30,pv:10,scorte:0},ORG.param||{});
+  const F=[["pm","Prezzo maglia (\u20ac)"],["imp","Impianto (\u20ac)"],["sped","Spedizione (\u20ac)"],["pf","Prezzo felpa (\u20ac)"],["nf","Felpe da acquistare"],["extra","Sovrapprezzo maglie in pi\u00f9 (\u20ac)"],["iva","IVA (%)"],["min","Minimo di maglie per il pareggio"],["pv","Prezzo di vendita (\u20ac)"],["scorte","Maglie extra da ordinare"]];
+  P.append(el("h2","Calcolo maglie"));const box=el("div",null,"box"),inp={};
+  F.forEach(([k,t])=>{const l=el("label",t);const i=el("input");i.type="number";i.step="any";i.value=D[k];i.inputMode="decimal";inp[k]=i;box.append(l,i);i.oninput=go});
+  const out=el("div",null,"box");out.style.background="#f4f8f1";const sv=el("button","Salva i parametri");sv.type="button";box.append(sv);P.append(box,out);
+  const v=k=>Number(inp[k].value)||0,f=n=>n.toFixed(2).replace(".",",")+" \u20ac";
+  function go(){const k=1+v("iva")/100,fissi=v("imp")+v("sped")+v("nf")*v("pf");
+    const sic=(v("pm")+v("extra")+fissi/Math.max(1,v("min")))*k,ord=pagate+daPagare*0+v("scorte"),costo=(ord*v("pm")+fissi)*k,inc=pagate*v("pv"),mar=inc-costo,pari=v("pv")>0?Math.ceil(costo/v("pv")):0;
+    out.textContent="";[ "Prezzo di sicurezza (sul minimo di "+v("min")+" maglie, felpe incluse): "+f(sic)+" \u2192 "+Math.ceil(sic)+" \u20ac",
+      "Maglie pagate "+pagate+" \u00b7 da pagare "+daPagare+" \u00b7 extra "+v("scorte")+" \u00b7 da ordinare "+ord,
+      "Costo totale (IVA inclusa): "+f(costo),"Incasso a "+v("pv")+" \u20ac: "+f(inc),"Margine adesso: "+f(mar)+(mar<0?" (in perdita)":""),
+      "Pagamenti necessari per il pareggio: "+pari+(pagate<pari?" (ne mancano "+(pari-pagate)+")":" (raggiunti)")].forEach((t,i)=>out.append(el("p",t,i===0?"cnt":"")))}
+  sv.onclick=async()=>{const o={};F.forEach(([k])=>o[k]=v(k));try{const d=await oapi("org_param",{json:JSON.stringify(o)});say2("orgm",d.ok?"Parametri salvati.":d.errore,!d.ok)}catch(e){say2("orgm","Salvataggio non riuscito.",true)}};go()}
 </script>
 </body>
 </html>
