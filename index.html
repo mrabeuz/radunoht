@@ -31,8 +31,19 @@ button{margin-top:28px;font:inherit;font-weight:800;font-size:1.05rem;background
 button:disabled{opacity:.6}
 :focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
 input:focus-visible,textarea:focus-visible{outline-color:var(--pitch)}
-#msg{margin-top:18px;font-weight:700}
+#msg,.m{margin-top:18px;font-weight:700}
 .err{color:#a1260f}
+
+section{padding:32px 0;border-top:2px solid #cfe0d2}section:first-of-type{border-top:0;padding-top:0}
+select{width:100%;font:inherit;padding:12px;border:2px solid #b9cdbd;border-radius:6px;background:#fff;color:var(--ink)}
+.sec{background:#fff;color:var(--pitch);border:2px solid var(--pitch);margin:12px 10px 0 0}
+.danger{background:#fff;color:#a1260f;border:2px solid #a1260f;margin:12px 0 0}
+.box{background:#fff;border:2px solid #b9cdbd;border-radius:6px;padding:14px;margin-top:16px}
+.tag{display:inline-block;font-weight:800;font-size:.8rem;padding:2px 8px;border-radius:4px;background:#dfe9e1}
+.tag.ok{background:var(--yellow)}
+ul.pl{list-style:none;padding:0;margin:12px 0 0}ul.pl li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #d6e3d8}
+.cnt{font-weight:800;font-size:1.1rem}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -42,6 +53,47 @@ input:focus-visible,textarea:focus-visible{outline-color:var(--pitch)}
 <p>Calcetto al pomeriggio, cena la sera. Prima di fissare tutto vogliamo sapere cosa ne pensi.</p>
 </div></header>
 <main><div class="wrap">
+<section id="iscr" hidden>
+<h2>Iscriviti</h2>
+<p class="lead">L'iscrizione va <b>confermata entro il <span class="dc">la data che comunicheremo</span></b>: prima di quella data ti basta rientrare qui con il tuo nick. Chi vuole la maglia deve pagarla entro il <span class="dm">la data che comunicheremo</span>, dopo non sar&agrave; pi&ugrave; possibile.</p>
+<form id="fi" novalidate>
+<label for="in">Nick di Hattrick<small>Scrivilo esattamente come nel gioco.</small></label>
+<input type="text" id="in" autocomplete="off" autocapitalize="off" spellcheck="false">
+<fieldset><legend>A cosa partecipi?</legend>
+<label class="opt"><input type="checkbox" id="ic">Calcetto</label>
+<label class="opt"><input type="checkbox" id="id">Cena</label></fieldset>
+<div id="liv" hidden><label for="il">Livello a calcetto<small>Serve a equilibrare il pi&ugrave; possibile le squadre e a divertirci di pi&ugrave;. Ci affidiamo all'onest&agrave; di ognuno.</small></label>
+<select id="il"><option value="">Scegli…</option><option value="1">1 - Base: gioco poco o non gioco da tempo</option><option value="2">2 - Medio: gioco ogni tanto e reggo due partite di fila</option><option value="3">3 - Alto: gioco regolarmente a calcetto</option></select></div>
+<label for="ia">Quanti accompagnatori porti?</label>
+<input type="number" id="ia" min="0" max="10" value="0" inputmode="numeric">
+<fieldset><legend>Vuoi la maglia del raduno?</legend>
+<label class="opt"><input type="radio" name="im" value="No" checked>No</label>
+<label class="opt"><input type="radio" name="im" value="S&igrave;">S&igrave;</label></fieldset>
+<div id="tg" hidden><label for="it">Taglia</label><select id="it"><option value="">Scegli…</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option><option>XXXL</option></select></div>
+<label for="ip">Come hai saputo del raduno?</label>
+<select id="ip"><option value="">Scegli…</option><option>Forum</option><option>Editoriale</option><option>Telegram</option><option>Instagram</option><option>Un amico</option><option>Altro</option></select>
+<label for="inn">Domande o note</label><textarea id="inn" maxlength="400"></textarea>
+<button type="submit" id="igo">Iscrivimi</button><button type="button" class="sec" id="icx" hidden>Annulla modifica</button>
+<p id="imsg" role="status" class="m"></p>
+</form></section>
+<section id="stato" hidden>
+<h2>Gi&agrave; iscritto?</h2>
+<p class="lead">Scrivi il tuo nick per confermare la presenza, modificare i dati o ritirarti.</p>
+<input type="text" id="sn" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Il tuo nick">
+<button type="button" id="sgo">Cerca la mia iscrizione</button>
+<div id="sbox" class="box" hidden><p id="sinfo"></p>
+<button type="button" id="sconf">Confermo la mia presenza</button><br>
+<button type="button" class="sec" id="smod">Modifica i miei dati</button><button type="button" class="danger" id="sret">Mi ritiro</button></div>
+<p id="smsg" role="status" class="m"></p>
+</section>
+<section id="lista" hidden>
+<h2>Chi viene</h2>
+<p class="lead"><span class="cnt" id="lc">…</span></p>
+<ul class="pl" id="ll"></ul>
+<button type="button" class="sec" id="lcopy">Copia la lista per il forum</button>
+<p id="lmsg" role="status" class="m"></p>
+</section>
+<section id="sond">
 <h2>Il sondaggio</h2>
 <p class="lead">Cinque domande, un minuto. Le risposte le vede solo l'organizzatore e non finiscono sul forum, quindi sii sincero.</p>
 <form id="f" novalidate>
@@ -59,10 +111,11 @@ input:focus-visible,textarea:focus-visible{outline-color:var(--pitch)}
 <button type="submit" id="go">Invia il sondaggio</button>
 <p id="msg" role="status"></p>
 </form>
+</section>
 </div></main>
 <script>
 // Impostazioni: incolla qui l'indirizzo dell'app web di Apps Script e, quando decisa, la data.
-const CONFIG={endpoint:"https://script.google.com/macros/s/AKfycbwIdi2sYBWAPbw45Li43GeNRMtJykM7KPhtkXNVshcgoe8311n7x19SU8kn2r-pVsay9w/exec",date:null /* es. "2027-05-08T15:00:00" */};
+const CONFIG={endpoint:"",date:null /* es. "2027-05-08T15:00:00" */,iscrizioniAperte:false,sondaggioAperto:true,confermaEntro:"",maglieEntro:"" /* es. "24 aprile" */};
 const when=document.getElementById("when");
 if(CONFIG.date){
   const tick=()=>{const ms=new Date(CONFIG.date)-new Date();
@@ -89,6 +142,61 @@ f.addEventListener("submit",async e=>{
   }catch(err){go.disabled=false;say("Invio non riuscito. Controlla la connessione e riprova.",true)}
 });
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+
+// ===== Fase 2a =====
+const $=id=>document.getElementById(id);
+if(CONFIG.confermaEntro)document.querySelectorAll(".dc").forEach(e=>e.textContent=CONFIG.confermaEntro);
+if(CONFIG.maglieEntro)document.querySelectorAll(".dm").forEach(e=>e.textContent=CONFIG.maglieEntro);
+$("sond").hidden=!CONFIG.sondaggioAperto;
+["iscr","stato","lista"].forEach(i=>$(i).hidden=!CONFIG.iscrizioniAperte);
+const api=async p=>{const r=await fetch(CONFIG.endpoint+"?"+new URLSearchParams(p));return r.json()};
+const say2=(id,t,bad)=>{const e=$(id);e.textContent=t;e.className="m"+(bad?" err":"")};
+let editing=false,current=null;
+const sync=()=>{$("liv").hidden=!$("ic").checked;$("tg").hidden=document.querySelector("[name=im]:checked").value!=="S\u00ec"};
+["ic","id"].forEach(i=>$(i).onchange=sync);document.querySelectorAll("[name=im]").forEach(r=>r.onchange=sync);
+const pres={iscritto:"iscritto, da confermare",confermato:"confermato",ritirato:"ritirato"};
+async function lista(){
+  if(!CONFIG.endpoint||!CONFIG.iscrizioniAperte)return;
+  try{const d=await api({azione:"lista"});if(!d.ok)throw 0;
+    $("lc").textContent=d.iscritti+" iscritti, "+d.confermati+" confermati";
+    const ul=$("ll");ul.textContent="";window._lista=d;
+    d.persone.forEach(p=>{const li=document.createElement("li");const a=document.createElement("span");
+      a.textContent=p.nick+" \u00b7 "+[p.c?"calcetto":"",p.d?"cena":""].filter(Boolean).join(", ")+(p.acc?" (+"+p.acc+")":"");
+      const t=document.createElement("span");t.className="tag"+(p.p==="confermato"?" ok":"");t.textContent=p.p;li.append(a,t);ul.append(li)});
+  }catch(e){$("lc").textContent="Lista non disponibile al momento."}
+}
+$("lcopy").onclick=async()=>{const d=window._lista;if(!d)return;
+  const t="Hattrick Milano 2027 - partecipanti ("+d.iscritti+" iscritti, "+d.confermati+" confermati)\n"+d.persone.map((p,i)=>(i+1)+". "+p.nick+" ("+[p.c?"calcetto":"",p.d?"cena":""].filter(Boolean).join(", ")+")"+(p.p==="confermato"?" - confermato":"")).join("\n");
+  try{await navigator.clipboard.writeText(t);say2("lmsg","Lista copiata.")}catch(e){say2("lmsg","Copia non riuscita: seleziona e copia a mano.",true)}};
+$("fi").addEventListener("submit",async e=>{e.preventDefault();
+  if(!CONFIG.endpoint)return say2("imsg","Manca l'indirizzo in CONFIG.endpoint.",true);
+  const p={azione:editing?"modifica":"iscrivi",nick:editing?current:$("in").value.trim(),calcetto:$("ic").checked?"1":"0",cena:$("id").checked?"1":"0",
+    acc:$("ia").value||"0",maglia:document.querySelector("[name=im]:checked").value,taglia:$("it").value,livello:$("il").value,prov:$("ip").value,note:$("inn").value};
+  $("igo").disabled=true;say2("imsg","Invio in corso\u2026");
+  try{const d=await api(p);
+    if(!d.ok)say2("imsg",d.errore,true);
+    else{say2("imsg",editing?"Dati aggiornati.":"Iscrizione registrata! Ricordati di confermare entro il "+($("iscr").querySelector(".dc").textContent)+".");
+      if(!editing)$("fi").reset();endEdit();sync();lista()}
+  }catch(err){say2("imsg","Invio non riuscito. Controlla la connessione e riprova.",true)}
+  $("igo").disabled=false});
+function endEdit(){editing=false;$("in").disabled=false;$("igo").textContent="Iscrivimi";$("icx").hidden=true}
+$("icx").onclick=()=>{endEdit();$("fi").reset();sync();say2("imsg","")};
+$("sgo").onclick=async()=>{const n=$("sn").value.trim();if(!n)return say2("smsg","Inserisci il tuo nick.",true);
+  say2("smsg","Cerco\u2026");$("sbox").hidden=true;
+  try{const d=await api({azione:"stato",nick:n});if(!d.ok)return say2("smsg",d.errore,true);
+    current=d.iscrizione.nick;window._rec=d.iscrizione;say2("smsg","");
+    $("sinfo").textContent=current+": "+(pres[d.iscrizione.presenza]||d.iscrizione.presenza)+(d.iscrizione.maglia==="S\u00ec"?" \u00b7 maglia "+d.iscrizione.statoMaglia:"");
+    $("sbox").hidden=false;
+  }catch(e){say2("smsg","Ricerca non riuscita. Riprova.",true)}};
+async function azione(a,msg){try{const d=await api({azione:a,nick:current});if(!d.ok)return say2("smsg",d.errore,true);
+  say2("smsg",msg);$("sbox").hidden=true;lista()}catch(e){say2("smsg","Operazione non riuscita. Riprova.",true)}}
+$("sconf").onclick=()=>azione("conferma","Presenza confermata, grazie!");
+$("sret").onclick=()=>{if(confirm("Vuoi davvero ritirarti dal raduno?"))azione("ritira","Ti sei ritirato. Se cambi idea puoi modificare i dati e rientrare.")};
+$("smod").onclick=()=>{const r=window._rec;editing=true;$("in").value=r.nick;$("in").disabled=true;
+  $("ic").checked=r.calcetto;$("id").checked=r.cena;$("ia").value=r.acc;$("il").value=r.livello;$("it").value=r.taglia;$("ip").value=r.prov;$("inn").value=r.note;
+  document.querySelector("[name=im][value='"+r.maglia+"']").checked=true;sync();
+  $("igo").textContent="Salva le modifiche";$("icx").hidden=false;$("iscr").scrollIntoView();say2("imsg","Stai modificando l'iscrizione di "+r.nick+".")};
+lista();
 </script>
 </body>
 </html>
