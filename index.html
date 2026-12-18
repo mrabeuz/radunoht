@@ -103,15 +103,14 @@ ul.pl{list-style:none;padding:0;margin:12px 0 0}ul.pl li{display:flex;justify-co
 </section>
 <section id="sond">
 <h2>Il sondaggio</h2>
-<p class="lead">Cinque domande, un minuto. Le risposte le vede solo l'organizzatore e non finiscono sul forum, quindi sii sincero.</p>
+<p class="lead">Quattro domande, un minuto. Le risposte le vede solo l'organizzatore e non finiscono sul forum, quindi sii sincero.</p>
 <form id="f" novalidate>
 <label for="nick">Nick di Hattrick<small>Scrivilo esattamente come nel gioco, maiuscole e trattini compresi.</small></label>
 <input type="text" id="nick" required autocomplete="off" autocapitalize="off" spellcheck="false">
-<fieldset><legend>A cosa pensi di partecipare?<small>Puoi sceglierne più di una.</small></legend>
+<fieldset><legend>Ti interesserebbe partecipare a…<small>Non è l'iscrizione, che aprirà più avanti: ci serve solo per capire i numeri. Puoi sceglierne più di una.</small></legend>
 <label class="opt"><input type="checkbox" name="att" value="Calcetto">Calcetto</label>
-<label class="opt"><input type="checkbox" name="att" value="Cena">Cena</label></fieldset>
-<label for="acc">Quanti accompagnatori porti?<small>Lascia 0 se vieni da solo.</small></label>
-<input type="number" id="acc" min="0" max="10" value="0" inputmode="numeric">
+<label class="opt"><input type="checkbox" name="att" value="Cena">Cena</label>
+<label class="opt"><input type="checkbox" name="att" value="Non so ancora">Non so ancora</label></fieldset>
 <label for="fb">Cosa è andato meglio e cosa peggio all'ultima edizione?<small>Sii spietato.</small></label>
 <textarea id="fb"></textarea>
 <label for="sug">Hai suggerimenti per questa edizione?</label>
@@ -156,7 +155,7 @@ f.addEventListener("submit",async e=>{
   if(!nick){say("Inserisci il tuo nick di Hattrick.",true);f.nick.focus();return}
   if(!CONFIG.endpoint){say("Il sondaggio non è ancora collegato: manca l'indirizzo in CONFIG.endpoint.",true);return}
   const att=[...f.querySelectorAll("[name=att]:checked")].map(x=>x.value).join(", ");
-  const data={nick,att,acc:f.acc.value||"0",fb:f.fb.value.trim(),sug:f.sug.value.trim()};
+  const data={nick,att,acc:"0",fb:f.fb.value.trim(),sug:f.sug.value.trim()};
   go.disabled=true;say("Invio in corso…");
   try{
     await fetch(CONFIG.endpoint,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify(data)});
