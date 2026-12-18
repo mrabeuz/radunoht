@@ -118,6 +118,8 @@ ul.pl{list-style:none;padding:0;margin:12px 0 0}ul.pl li{display:flex;justify-co
 <button type="submit" id="go">Invia il sondaggio</button>
 <p id="msg" role="status"></p>
 </form>
+<div id="inst" class="box" hidden><b>Tieni a portata di mano l'app del raduno</b>
+<p id="insm"></p><button type="button" id="insb" hidden>Installa l'app</button></div>
 </section>
 <section id="orgs"><button type="button" class="sec" id="orgb">Area organizzatore</button>
 <div id="orgl" hidden><label for="orgc">Codice organizzatore</label><input type="password" id="orgc" autocomplete="off"><button type="button" id="orgg">Entra</button></div>
@@ -160,7 +162,7 @@ f.addEventListener("submit",async e=>{
   try{
     await fetch(CONFIG.endpoint,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify(data)});
     try{localStorage.setItem("ht27-sondaggio","1")}catch(e){}
-    f.reset();say("Grazie, risposta ricevuta!");
+    f.reset();say("Grazie, risposta ricevuta!");showInstall();
   }catch(err){go.disabled=false;say("Invio non riuscito. Controlla la connessione e riprova.",true)}
 });
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
@@ -262,6 +264,16 @@ function calcolo(P,pagate,daPagare){const D=Object.assign({pm:3.5,imp:30,sped:20
       "Costo totale (IVA inclusa): "+f(costo),"Incasso a "+v("pv")+" \u20ac: "+f(inc),"Margine adesso: "+f(mar)+(mar<0?" (in perdita)":""),
       "Pagamenti necessari per il pareggio: "+pari+(pagate<pari?" (ne mancano "+(pari-pagate)+")":" (raggiunti)")].forEach((t,i)=>out.append(el("p",t,i===0?"cnt":"")))}
   sv.onclick=async()=>{const o={};F.forEach(([k])=>o[k]=v(k));try{const d=await oapi("org_param",{json:JSON.stringify(o)});say2("orgm",d.ok?"Parametri salvati.":d.errore,!d.ok)}catch(e){say2("orgm","Salvataggio non riuscito.",true)}};go()}
+// ===== Installazione dell'app =====
+let dp=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e});
+function showInstall(){
+  if(matchMedia("(display-mode: standalone)").matches||navigator.standalone)return;
+  const m=$("insm"),b=$("insb");$("inst").hidden=false;
+  const perche="Dalla schermata Home la apri al volo: conto alla rovescia, iscrizioni e, più avanti, squadre e calendario. ";
+  if(dp){m.textContent=perche;b.hidden=false;b.onclick=async()=>{dp.prompt();await dp.userChoice;dp=null;$("inst").hidden=true}}
+  else if(/iphone|ipad|ipod/i.test(navigator.userAgent))m.textContent=perche+"Su iPhone, da Safari: tocca il pulsante Condividi e scegli «Aggiungi alla schermata Home».";
+  else m.textContent=perche+"Dal menu del browser (i tre puntini) scegli «Installa app» o «Aggiungi a schermata Home».";
+}
 </script>
 </body>
 </html>
